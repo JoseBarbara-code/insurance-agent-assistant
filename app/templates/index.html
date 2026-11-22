@@ -8,6 +8,7 @@
     prospective-client inquiries, so earlier conversations are not lost and the
     next follow-up step is easy to see.
   </p>
+  <p><a class="button" href="{{ url_for('intake.contact_form') }}">Request contact</a></p>
 </section>
 
 <section class="card" aria-labelledby="purpose-heading">
@@ -28,13 +29,14 @@
 <section class="card" aria-labelledby="status-heading">
   <h2 id="status-heading">Current status</h2>
   <p>
-    This page is the first setup step of an early course prototype. None of the
-    capabilities below are available yet. They are planned for later development steps:
+    This is an early course prototype. Only the contact request form is available
+    to try, and it is still being tested. The other capabilities are planned for
+    later development steps:
   </p>
   <ul class="planned-list">
+    <li><span class="tag tag-progress">In testing</span> Consent-based contact request form, with a review step before sending</li>
     <li><span class="tag">Planned</span> General Q&amp;A based on agent-approved FAQ content, with source labels</li>
     <li><span class="tag">Planned</span> Handoff to the agent for personal, quote, or advice questions</li>
-    <li><span class="tag">Planned</span> Consent-based contact request form</li>
     <li><span class="tag">Planned</span> Email alert to the agent for new contact requests</li>
     <li><span class="tag">Planned</span> Private, login-protected agent dashboard for review and follow-up</li>
   </ul>

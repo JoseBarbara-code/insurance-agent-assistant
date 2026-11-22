@@ -10,8 +10,11 @@
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <header class="site-header">
-    <div class="container">
-      <p class="site-name">Insurance Agent Client Assistant</p>
+    <div class="container header-inner">
+      <a class="site-name" href="{{ url_for('home') }}">Insurance Agent Client Assistant</a>
+      <nav aria-label="Main">
+        <a href="{{ url_for('intake.contact_form') }}">Request contact</a>
+      </nav>
     </div>
   </header>
 

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Request contact - Insurance Agent Client Assistant{% endblock %}
+
+{% macro field_error(name) -%}
+  {% if errors.get(name) %}<p class="field-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro described_by(name, hint=None) -%}
+  {%- set ids = [] -%}
+  {%- if hint %}{% set _ = ids.append(hint) %}{% endif -%}
+  {%- if errors.get(name) %}{% set _ = ids.append(name ~ '-error') %}{% endif -%}
+  {%- if ids %} aria-describedby="{{ ids | join(' ') }}"{% endif -%}
+  {%- if errors.get(name) %} aria-invalid="true"{% endif -%}
+{%- endmacro %}
+
+{% block content %}
+<h1>Request contact</h1>
+<p class="lead">
+  Ask the insurance agent to contact you. You will see your details on a review
+  page before anything is sent, and nothing is saved unless you confirm.
+</p>
+<p class="notice">Prototype: please use invented (fictional) details only.</p>
+
+{% if errors %}
+<div class="error-summary" role="alert">
+  <p><strong>Please correct the highlighted fields.</strong></p>
+</div>
+{% endif %}
+
+<form class="card form" method="post" action="{{ url_for('intake.contact_review') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="submission_key" value="{{ submission_key }}">
+
+  <div class="field">
+    <label for="name">Name</label>
+    <input id="name" name="name" type="text" autocomplete="name" required maxlength="100"
+           value="{{ values.get('name', '') }}"{{ described_by('name') }}>
+    {{ field_error('name') }}
+  </div>
+
+  <div class="field">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="email" required maxlength="254"
+           value="{{ values.get('email', '') }}"{{ described_by('email') }}>
+    {{ field_error('email') }}
+  </div>
+
+  <div class="field">
+    <label for="phone">Phone</label>
+    <p class="hint" id="phone-hint">7 to 15 digits. Spaces, +, -, ., and parentheses are allowed.</p>
+    <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required
+           minlength="7" maxlength="30"
+           value="{{ values.get('phone', '') }}"{{ described_by('phone', 'phone-hint') }}>
+    {{ field_error('phone') }}
+  </div>
+
+  <fieldset class="field"{{ described_by('contact_preference') }}>
+    <legend>Preferred contact method</legend>
+    {% for pref in preferences %}
+    <label class="choice">
+      <input type="radio" name="contact_preference" value="{{ pref }}" required
+             {% if values.get('contact_preference') == pref %}checked{% endif %}>
+      {{ pref }}
+    </label>
+    {% endfor %}
+    {{ field_error('contact_preference') }}
+  </fieldset>
+
+  <div class="field">
+    <label for="discussion_topic">Brief discussion topic</label>
+    <p class="hint" id="topic-hint">
+      Up to 200 characters. Please do not include medical, financial, account, or other
+      sensitive personal details.
+    </p>
+    <textarea id="discussion_topic" name="discussion_topic" rows="3" required maxlength="200"
+              {{- described_by('discussion_topic', 'topic-hint') }}>{{ values.get('discussion_topic', '') }}</textarea>
+    {{ field_error('discussion_topic') }}
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="button">Review my details</button>
+    <a class="button button-secondary" href="{{ url_for('intake.contact_cancelled') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Review your request - Insurance Agent Client Assistant{% endblock %}
+
+{% block content %}
+<h1>Review your request</h1>
+<p class="lead">Check your details. Nothing has been saved yet.</p>
+
+{% if errors.get('save') %}
+<div class="error-summary" role="alert"><p>{{ errors['save'] }}</p></div>
+{% endif %}
+
+<form class="card form" method="post" action="{{ url_for('intake.create_lead') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="submission_key" value="{{ submission_key }}">
+  <input type="hidden" name="consent_version" value="{{ consent_version }}">
+  <input type="hidden" name="name" value="{{ values['name'] }}">
+  <input type="hidden" name="email" value="{{ values['email'] }}">
+  <input type="hidden" name="phone" value="{{ values['phone'] }}">
+  <input type="hidden" name="contact_preference" value="{{ values['contact_preference'] }}">
+  <input type="hidden" name="discussion_topic" value="{{ values['discussion_topic'] }}">
+
+  <dl class="review-list">
+    <dt>Name</dt><dd>{{ values['name'] }}</dd>
+    <dt>Email</dt><dd>{{ values['email'] }}</dd>
+    <dt>Phone</dt><dd>{{ values['phone'] }}</dd>
+    <dt>Preferred contact method</dt><dd>{{ values['contact_preference'] }}</dd>
+    <dt>Brief discussion topic</dt><dd class="preserve-lines">{{ values['discussion_topic'] }}</dd>
+  </dl>
+
+  <div class="field consent">
+    <label class="choice">
+      <input type="checkbox" name="consent" value="true" required
+             {%- if errors.get('consent') or errors.get('consent_version') %} aria-invalid="true" aria-describedby="consent-error"{% endif %}>
+      {{ consent_text }}
+    </label>
+    {% if errors.get('consent') or errors.get('consent_version') %}
+    <p class="field-error" id="consent-error">{{ errors.get('consent') or errors.get('consent_version') }}</p>
+    {% endif %}
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="button">Send request</button>
+    <button type="submit" class="button button-secondary"
+            formaction="{{ url_for('intake.contact_edit') }}" formnovalidate>Edit details</button>
+    <a class="button button-secondary" href="{{ url_for('intake.contact_cancelled') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
