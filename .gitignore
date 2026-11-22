@@ -1,0 +1,30 @@
+# Course input documents (not published)
+reference/
+
+# Virtual environment
+.venv/
+
+# Secrets and local configuration
+# (.env.example is allowed for a future sanitized file with placeholders only)
+.env
+.env.*
+!.env.example
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Test caches and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# Runtime logs
+*.log
+logs/

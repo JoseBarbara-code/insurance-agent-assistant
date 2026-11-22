@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <h1>Insurance Agent Client Assistant</h1>
+  <p class="lead">
+    A planned website that helps a single insurance agent keep a clear record of
+    prospective-client inquiries, so earlier conversations are not lost and the
+    next follow-up step is easy to see.
+  </p>
+</section>
+
+<section class="card" aria-labelledby="purpose-heading">
+  <h2 id="purpose-heading">Intended purpose</h2>
+  <p>
+    Visitors will be able to read general information and ask general questions.
+    Answers will come only from content the agent has approved. Questions about
+    quotes, eligibility, existing plans, or personal recommendations will be passed
+    to the agent, who makes all insurance recommendations and decisions.
+  </p>
+  <p>
+    A visitor who wants to be contacted will review their details and give explicit
+    consent before anything is saved. The agent will then review the request in a
+    private dashboard and record follow-up actions.
+  </p>
+</section>
+
+<section class="card" aria-labelledby="status-heading">
+  <h2 id="status-heading">Current status</h2>
+  <p>
+    This page is the first setup step of an early course prototype. None of the
+    capabilities below are available yet. They are planned for later development steps:
+  </p>
+  <ul class="planned-list">
+    <li><span class="tag">Planned</span> General Q&amp;A based on agent-approved FAQ content, with source labels</li>
+    <li><span class="tag">Planned</span> Handoff to the agent for personal, quote, or advice questions</li>
+    <li><span class="tag">Planned</span> Consent-based contact request form</li>
+    <li><span class="tag">Planned</span> Email alert to the agent for new contact requests</li>
+    <li><span class="tag">Planned</span> Private, login-protected agent dashboard for review and follow-up</li>
+  </ul>
+</section>
+{% endblock %}
