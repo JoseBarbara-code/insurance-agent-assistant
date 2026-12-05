@@ -1,0 +1,135 @@
+{
+  "_note": "DEMO CONTENT. Written by the student developer for the course prototype. None of these entries has been approved by the agent. Replace them with agent-approved text, record the approval, and increment the version before any real use (NFR-09).",
+  "entries": [
+    {
+      "source_id": "FAQ-001",
+      "version": 1,
+      "active": true,
+      "approval_record": "Demo entry; awaiting agent approval",
+      "topic": "consultation",
+      "title": "What happens at an initial consultation?",
+      "keywords": [
+        "consultation",
+        "initial",
+        "first",
+        "meeting",
+        "appointment",
+        "expect",
+        "happens",
+        "meet"
+      ],
+      "approved_text": "An initial consultation is a conversation with the agent to understand what you want to learn about and to answer your general questions. It does not commit you to buying anything. Any discussion of your personal situation or specific products happens directly with the agent, not through this website."
+    },
+    {
+      "source_id": "FAQ-002",
+      "version": 2,
+      "active": true,
+      "approval_record": "Demo entry; awaiting agent approval",
+      "topic": "consultation",
+      "title": "How can I prepare for a consultation?",
+      "keywords": [
+        "prepare",
+        "preparation",
+        "bring",
+        "ready",
+        "before",
+        "documents",
+        "need"
+      ],
+      "approved_text": "It helps to write down the questions you want to ask and the topics you want to cover. Please do not send account numbers, medical details, or other sensitive personal information through this website. Anything specific to your situation is a matter to discuss with the agent directly."
+    },
+    {
+      "source_id": "FAQ-003",
+      "version": 1,
+      "active": true,
+      "approval_record": "Demo entry; awaiting agent approval",
+      "topic": "scope",
+      "title": "Can this website give me a quote or a recommendation?",
+      "keywords": [
+        "quote",
+        "quotes",
+        "recommendation",
+        "recommend",
+        "price",
+        "advice",
+        "website",
+        "assistant"
+      ],
+      "approved_text": "No. This website shares general information only. Quotes, eligibility questions, and recommendations about your situation are handled personally by the agent. You can use the contact form to ask the agent to reach out to you."
+    },
+    {
+      "source_id": "FAQ-004",
+      "version": 2,
+      "active": true,
+      "approval_record": "Demo entry; awaiting agent approval",
+      "topic": "contact",
+      "title": "How do I ask the agent to contact me?",
+      "keywords": [
+        "contact",
+        "reach",
+        "call",
+        "email",
+        "request",
+        "talk",
+        "speak",
+        "touch"
+      ],
+      "approved_text": "Use the Request contact form. You enter your name, email, phone, preferred contact method, and a brief topic, review your details, and confirm your consent before anything is saved. Your request is then saved for the agent to review. Sending it does not schedule a meeting or promise a reply."
+    },
+    {
+      "source_id": "FAQ-005",
+      "version": 2,
+      "active": true,
+      "approval_record": "Demo entry; awaiting agent approval",
+      "topic": "privacy",
+      "title": "What happens to the details I send?",
+      "keywords": [
+        "details",
+        "information",
+        "data",
+        "privacy",
+        "private",
+        "stored",
+        "saved",
+        "used",
+        "happens"
+      ],
+      "approved_text": "Your contact request is saved only after you review it and give consent. It is saved so the agent can review it and decide on any next step about the topic you entered. Questions you type into this assistant are not saved with your contact details."
+    },
+    {
+      "source_id": "FAQ-006",
+      "version": 2,
+      "active": true,
+      "approval_record": "Demo entry; awaiting agent approval",
+      "topic": "contact",
+      "title": "How soon will the agent respond?",
+      "keywords": [
+        "soon",
+        "long",
+        "respond",
+        "response",
+        "wait",
+        "when",
+        "hear",
+        "back",
+        "time"
+      ],
+      "approved_text": "Sending a contact request does not schedule a meeting, and this website does not promise a reply or a response time. Your request is saved for the agent to review."
+    },
+    {
+      "source_id": "FAQ-099",
+      "version": 1,
+      "active": false,
+      "approval_record": "Retired demo entry; kept to test that inactive sources are never used",
+      "topic": "consultation",
+      "title": "Retired: consultation hours",
+      "keywords": [
+        "hours",
+        "open",
+        "schedule",
+        "consultation"
+      ],
+      "approved_text": "This retired entry must never be shown."
+    }
+  ]
+}

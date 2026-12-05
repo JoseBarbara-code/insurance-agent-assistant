@@ -36,6 +36,8 @@ def app(db_path):
             "TESTING": True,
             "SECRET_KEY": "test-only-secret-key-not-used-anywhere-else",
             "DATABASE": str(db_path),
+            # Never call a real AI service from tests, even if a key is in the environment.
+            "ANTHROPIC_API_KEY": None,
         }
     )
 
@@ -103,3 +105,56 @@ def fetch_rows(db_path):
             conn.close()
 
     return _fetch
+
+
+# ------------------------------------------------------------ agent helpers
+
+AGENT_LOGIN = "demo-agent"
+AGENT_PASSWORD = "correct-horse-battery-demo"  # fictional test credential
+
+
+@pytest.fixture
+def agent(app):
+    from app.auth import set_agent_password
+
+    set_agent_password(app.config["DATABASE"], AGENT_LOGIN, AGENT_PASSWORD)
+    return AGENT_LOGIN
+
+
+def csrf_from(client, path="/login"):
+    return hidden_value(client.get(path).get_data(as_text=True), "csrf_token")
+
+
+@pytest.fixture
+def login(agent):
+    """Sign a test client in as the agent; returns the login response."""
+
+    def _login(client, password=AGENT_PASSWORD, login_value=AGENT_LOGIN):
+        token = csrf_from(client)
+        return client.post(
+            "/login", data={"login": login_value, "password": password, "csrf_token": token}
+        )
+
+    return _login
+
+
+@pytest.fixture
+def make_lead(client, start_form):
+    """Save one fictional lead through the real review + consent flow; returns its ID."""
+
+    def _make(**overrides):
+        token, key = start_form()
+        data = dict(VALID_CONTACT, **overrides)
+        data.update(csrf_token=token, submission_key=key, consent="true",
+                    consent_version=CONSENT_VERSION)
+        resp = client.post("/api/leads", data=data)
+        assert resp.status_code == 303
+        conn = sqlite3.connect(client.application.config["DATABASE"])
+        try:
+            return conn.execute(
+                "SELECT lead_id FROM leads WHERE submission_key = ?", (key,)
+            ).fetchone()[0]
+        finally:
+            conn.close()
+
+    return _make

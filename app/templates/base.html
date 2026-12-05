@@ -12,8 +12,19 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="site-name" href="{{ url_for('home') }}">Insurance Agent Client Assistant</a>
-      <nav aria-label="Main">
+      <nav aria-label="Main" class="main-nav">
+        <a href="{{ url_for('assistant.assistant_page') }}">Ask a question</a>
+        <a href="{{ url_for('assistant.faq_page') }}">FAQ</a>
         <a href="{{ url_for('intake.contact_form') }}">Request contact</a>
+        {% if g.agent %}
+        <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+        <form class="inline-form" method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="link-button">Log out</button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('auth.login') }}">Agent login</a>
+        {% endif %}
       </nav>
     </div>
   </header>
@@ -25,6 +36,9 @@
   </div>
 
   <main id="main" class="container">
+    {% for message in get_flashed_messages(category_filter=["agent"]) %}
+    <p class="flash" role="status">{{ message }}</p>
+    {% endfor %}
     {% block content %}{% endblock %}
   </main>
 

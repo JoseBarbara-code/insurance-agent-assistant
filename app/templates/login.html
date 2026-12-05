@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Agent login - Insurance Agent Client Assistant{% endblock %}
+
+{% block content %}
+<h1>Agent login</h1>
+<p class="lead">The dashboard is private. Only the agent account can view saved requests.</p>
+
+{% if error %}
+<div class="error-summary" role="alert"><p>{{ error }}</p></div>
+{% endif %}
+
+<form class="card form" method="post" action="{{ url_for('auth.login_submit') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field">
+    <label for="login">Login</label>
+    <input id="login" name="login" type="text" autocomplete="username" required maxlength="64"
+           value="{{ login_value }}">
+  </div>
+  <div class="field">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password"
+           required maxlength="256">
+  </div>
+  <div class="actions">
+    <button type="submit" class="button">Log in</button>
+  </div>
+</form>
+{% endblock %}

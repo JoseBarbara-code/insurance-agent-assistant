@@ -21,24 +21,24 @@
   </p>
   <p>
     A visitor who wants to be contacted will review their details and give explicit
-    consent before anything is saved. The agent will then review the request in a
-    private dashboard and record follow-up actions.
+    consent before anything is saved. Saved requests appear in a private dashboard,
+    where the agent can review them and record follow-up actions. Sending a request
+    does not schedule a meeting or promise a reply.
   </p>
 </section>
 
 <section class="card" aria-labelledby="status-heading">
-  <h2 id="status-heading">Current status</h2>
+  <h2 id="status-heading">What you can try in this prototype</h2>
   <p>
-    This is an early course prototype. Only the contact request form is available
-    to try, and it is still being tested. The other capabilities are planned for
-    later development steps:
+    This is a course prototype that uses invented data only. These parts work today;
+    email alerts are not built yet.
   </p>
   <ul class="planned-list">
-    <li><span class="tag tag-progress">In testing</span> Consent-based contact request form, with a review step before sending</li>
-    <li><span class="tag">Planned</span> General Q&amp;A based on agent-approved FAQ content, with source labels</li>
-    <li><span class="tag">Planned</span> Handoff to the agent for personal, quote, or advice questions</li>
+    <li><span class="tag tag-progress">Working</span> <a href="{{ url_for('assistant.assistant_page') }}">Ask a general question</a>, answered only from listed demo FAQ entries, with a source label</li>
+    <li><span class="tag tag-progress">Working</span> Handoff to the agent for quote, eligibility, or personal questions</li>
+    <li><span class="tag tag-progress">Working</span> <a href="{{ url_for('intake.contact_form') }}">Contact request form</a> with a review step and required consent</li>
+    <li><span class="tag tag-progress">Working</span> Private, login-protected agent dashboard with follow-up status updates</li>
     <li><span class="tag">Planned</span> Email alert to the agent for new contact requests</li>
-    <li><span class="tag">Planned</span> Private, login-protected agent dashboard for review and follow-up</li>
   </ul>
 </section>
 {% endblock %}

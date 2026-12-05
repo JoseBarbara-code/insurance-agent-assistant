@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Lead {{ lead['lead_id'] }} - Insurance Agent Client Assistant{% endblock %}
+
+{% macro field_error(name) -%}
+  {% if errors.get(name) %}<p class="field-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<p><a href="{{ url_for('dashboard.index') }}">&larr; All requests</a></p>
+<h1>{{ lead['name'] }}</h1>
+
+<section class="card" aria-labelledby="details-heading">
+  <h2 id="details-heading">Request details</h2>
+  <dl class="review-list">
+    <dt>Email</dt><dd>{{ lead['email'] }}</dd>
+    <dt>Phone</dt><dd>{{ lead['phone'] }}</dd>
+    <dt>Preferred contact method</dt><dd>{{ lead['contact_preference'] }}</dd>
+    <dt>Brief discussion topic</dt><dd class="preserve-lines">{{ lead['discussion_topic'] }}</dd>
+    <dt>Received (UTC)</dt><dd>{{ lead['created_at'] }}</dd>
+    <dt>Consent</dt><dd>Given at {{ lead['consent_at'] }} ({{ lead['consent_version'] }})</dd>
+    <dt>Contact status</dt><dd><span class="tag">{{ lead['contact_status'] }}</span></dd>
+    <dt>Review status</dt><dd>{{ lead['review_status'] }}</dd>
+    <dt>Email alert</dt>
+    <dd>{{ lead['notification_status'] or 'None' }}{% if lead['notification_status'] == 'Pending' %}: no email sender exists in this prototype, so no alert was sent{% endif %}</dd>
+  </dl>
+</section>
+
+<section class="card" aria-labelledby="update-heading">
+  <h2 id="update-heading">Record a follow-up</h2>
+
+  {% if errors.get('form') %}
+  <div class="error-summary" role="alert"><p>{{ errors['form'] }}</p></div>
+  {% elif errors %}
+  <div class="error-summary" role="alert"><p><strong>Nothing was saved. Please correct the highlighted fields.</strong></p></div>
+  {% endif %}
+
+  {% if next_statuses %}
+  <form class="form" method="post" action="{{ url_for('dashboard.update_status', lead_id=lead['lead_id']) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="row_version" value="{{ lead['row_version'] }}">
+
+    <div class="field">
+      <label for="new_status">New status</label>
+      <select id="new_status" name="new_status" required
+              {%- if errors.get('new_status') %} aria-invalid="true" aria-describedby="new_status-error"{% endif %}>
+        {% for s in next_statuses %}
+        <option value="{{ s }}"{% if values.get('new_status', next_statuses[1] if next_statuses|length > 1 else s) == s %} selected{% endif %}>
+          {{ s }}{% if s == lead['contact_status'] %} (keep current, add note){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+      {{ field_error('new_status') }}
+    </div>
+
+    <div class="field">
+      <label for="channel">How did the follow-up happen?</label>
+      <select id="channel" name="channel" required>
+        {% for c in channels %}
+        <option value="{{ c }}"{% if values.get('channel', lead['contact_preference']) == c %} selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+      {{ field_error('channel') }}
+    </div>
+
+    <div class="field">
+      <label for="brief_note">Brief note (optional)</label>
+      <p class="hint" id="note-hint">Up to {{ note_max }} characters. Do not record health, financial, or account details.</p>
+      <textarea id="brief_note" name="brief_note" rows="2" maxlength="{{ note_max }}"
+                aria-describedby="note-hint{% if errors.get('brief_note') %} brief_note-error{% endif %}">{{ values.get('brief_note', '') }}</textarea>
+      {{ field_error('brief_note') }}
+    </div>
+
+    <div class="field">
+      <label for="reason">Reason (required for: {{ reason_required | join(', ') }})</label>
+      <input id="reason" name="reason" type="text" maxlength="{{ reason_max }}"
+             value="{{ values.get('reason', '') }}"
+             {%- if errors.get('reason') %} aria-invalid="true" aria-describedby="reason-error"{% endif %}>
+      {{ field_error('reason') }}
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="button">Save follow-up</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="history-heading">
+  <h2 id="history-heading">Follow-up history</h2>
+  {% if events %}
+  <ol class="history">
+    {% for e in events %}
+    <li>
+      <strong>{{ e['outcome'] }}</strong> via {{ e['channel'] }}
+      &middot; {{ e['created_at'] }} &middot; by {{ e['agent_login'] }}
+      {% if e['brief_note'] %}<p class="preserve-lines">{{ e['brief_note'] }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p>No follow-up recorded yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

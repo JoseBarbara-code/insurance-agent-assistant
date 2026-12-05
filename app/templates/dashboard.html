@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Insurance Agent Client Assistant{% endblock %}
+
+{% block content %}
+<h1>Saved contact requests</h1>
+<p class="lead">Signed in as {{ g.agent['login'] }}. Prototype data is fictional.</p>
+
+<nav class="filter-bar" aria-label="Filter by contact status">
+  <a href="{{ url_for('dashboard.index') }}"{% if not status %} aria-current="page"{% endif %}>All</a>
+  {% for s in statuses %}
+  <a href="{{ url_for('dashboard.index', status=s) }}"{% if status == s %} aria-current="page"{% endif %}>{{ s }}</a>
+  {% endfor %}
+</nav>
+
+{% if leads %}
+<div class="table-wrap">
+<table class="lead-table">
+  <caption class="visually-hidden">Contact requests, newest first</caption>
+  <thead>
+    <tr>
+      <th scope="col">Received (UTC)</th>
+      <th scope="col">Name</th>
+      <th scope="col">Topic</th>
+      <th scope="col">Prefers</th>
+      <th scope="col">Status</th>
+      <th scope="col">Review</th>
+      <th scope="col">Email alert</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for lead in leads %}
+    <tr>
+      <td>{{ lead['created_at'] | replace('T', ' ') | replace('Z', '') }}</td>
+      <td><a href="{{ url_for('dashboard.lead_detail', lead_id=lead['lead_id']) }}">{{ lead['name'] }}</a></td>
+      <td class="wrap">{{ lead['discussion_topic'] }}</td>
+      <td>{{ lead['contact_preference'] }}</td>
+      <td><span class="tag">{{ lead['contact_status'] }}</span></td>
+      <td>{{ lead['review_status'] }}</td>
+      <td>{{ lead['notification_status'] or 'None' }}{% if lead['notification_status'] == 'Pending' %} (not sent){% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="card"><p>No contact requests{% if status %} with status {{ status }}{% endif %} yet.</p></div>
+{% endif %}
+{% endblock %}

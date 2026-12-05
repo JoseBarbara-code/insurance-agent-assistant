@@ -246,3 +246,115 @@ intake) and **T06** (forced failure and retry) pass. The notification part of T0
 
 The 69 passing tests recorded above are reused for this commit. No application or test code
 changed after that run. Between the test run and the commit, only this file and `README.md` were edited.
+
+---
+
+## Entry 4: FAQ assistant, agent login/logout, and dashboard (2026-12-05)
+
+**Tool:** Claude Code (Anthropic), running in VS Code on Windows 11.
+
+**Developer request:** Reuse the contact intake. Build the remaining bounded demo: agent
+login/logout, a private dashboard with saved requests and a follow-up status update, and a
+small FAQ flow with a handoff to the contact form. If the course requires a working AI
+feature, flag it and build the smallest approved-FAQ assistant that meets it. Use fictional
+data. Test the normal flow, missing consent, and signed-out access. Update the README.
+Leave changes uncommitted.
+
+### Course requirement flagged
+
+The Final Project instructions ask for "a focused **AI-enabled** software prototype". The
+assistant was therefore built with a Claude connector (C4) behind the design report's
+checks (C2), rather than as a static FAQ only.
+
+### What the AI did
+
+- Confirmed the baseline: the intake saves to SQLite (lead + Pending job in one transaction),
+  and `pytest` gave **69 passed**.
+- Installed `anthropic==2.17.0` into `.venv` only and pinned it in `requirements.txt`.
+- Added `app/auth.py`, `app/dashboard.py`, `app/assistant.py`, `app/ai_connector.py`,
+  `app/demo_data.py`, `app/faq_entries.json`, six templates, four tables in `schema.sql`
+  (all `IF NOT EXISTS`), dashboard functions in `lead_service.py`, and three test files.
+- Rewrote `README.md` to describe what runs.
+
+### Design decisions and deviations from the report
+
+| Topic | Report | Implementation and reason |
+|---|---|---|
+| Handoff routing | C2 routes; the AI proposes intent | Quote, eligibility, advice, and "my policy" questions are caught by fixed patterns **before** any AI call, so NFR-05 does not depend on model behavior. The AI can still choose `handoff`. |
+| Sensitive text | Block before AI submission | Pattern screen for emails, long digit runs, SSN/account wording, and health-detail wording. Pattern-based; limits documented. |
+| AI failure (I1) | `503` with fixed fallback | `200` with the approved FAQ text as written (`generated_by: approved_text`), because a source-supported answer is still available. |
+| Refusal fallback | Not specified | The SDK's server-side model fallback was **not** enabled. A refusal already falls back to approved text, which is safer for this use. |
+| Model | External AI API | `claude-opus-5-5` by default (configurable with `ANTHROPIC_MODEL`), effort `low`, structured JSON output, no tools, 15 s timeout, no retries. |
+| FAQ approval | Agent-approved, versioned | Entries are developer-written **demo** text marked "awaiting agent approval". Inactive entry `FAQ-099` exists to test exclusion. |
+| Logout invalidates session (I3) | Required | Flask's cookie session cannot be deleted on the server, so a per-agent nonce in the database is checked on every request and rotated on logout and password reset. |
+| I4/I5 JSON APIs | `GET /api/leads`, `PATCH /api/leads/{id}` | Not built. The dashboard uses HTML forms with the same rules (session, CSRF, row_version, 409 on stale). `GET /api/leads` still returns 405. |
+| Review marking, contact edits | Part of FR-09 | Not built in this step. Status changes leave `review_status` unchanged, as the report specifies. |
+| Rate limiting | Login and chat | Not built. |
+
+### Corrections made during the session
+
+- The first CLI commands lacked a Flask application context; two new tests failed. Fixed with
+  `with_appcontext`. The commands would also have failed when run by hand.
+- A first attempt to edit `index.html` and `style.css` in one shell command was malformed and
+  changed neither file; it was checked with `git status` and redone with the editor tools.
+- The live check showed that `create-agent` hangs on Windows when the password is piped,
+  because the hidden prompt reads the console. Interactive use is unaffected; this is
+  documented in the README.
+
+### Checks actually performed (2026-12-05)
+
+**Automated tests:** `.\.venv\Scripts\python.exe -m pytest` → **155 passed** (69 existing
+intake tests unchanged, plus 86 new). The Claude API is never called in tests.
+
+**Test sensitivity check** (scratch copy outside the project, one fault at a time):
+- dashboard list without `login_required`: 9 tests failed;
+- handoff screen disabled: 11 tests failed;
+- logout nonce check skipped: 2 tests failed.
+
+**Live server check** on `127.0.0.1:5001`, with a throwaway secret key and a throwaway database
+outside the project (both deleted afterward), and no API key:
+`create-agent` (with `--password`), `seed-demo` twice (3 then 0 added); `/`, `/faq`,
+`/assistant`, `/contact`, `/login`, and the stylesheet returned 200; the consultation question
+showed `FAQ-001 v1`; the advice question showed the contact button; review 200; send without
+consent 400; send with consent 303; visitor `/dashboard` 302; bad login 401; good login 303;
+the dashboard listed 4 leads; status update 303; stale resubmission 409; the note appeared in
+history; logout 303; `/dashboard` afterward 302; a copy of the pre-logout cookie 302;
+`GET /api/leads` 405. The database held 4 leads, 4 jobs, 1 follow-up event, 1 audit row, and
+3 response-event rows without question text. The server log held no contact values.
+
+**Not checked:**
+- any live call to the Claude API (no key was used);
+- appearance in a real browser, widths 375 px and 1440 px, keyboard-only use;
+- concurrent requests from multiple processes.
+
+### Developer review
+
+- [x] Developer personally ran the prototype locally and verified the FAQ fallback (stored
+      demo FAQ text with source label), the handoff to the contact form, the consent step
+      (checked the consent box and submitted successfully), a dashboard follow-up status
+      update, and the signed-out redirect from the dashboard (developer's own report,
+      2026-12-05; not observed or verified by the AI). That a submission without consent
+      saves nothing is verified by the automated tests, not by this manual check.
+- [ ] Live AI check with the developer's own API key: **not demonstrated**. No live call to the
+      Claude API has been shown to produce an `ai` answer.
+- [ ] Email delivery: **not demonstrated** (no sender is built; jobs stay `Pending`)
+- [ ] Agent reviewed the demo FAQ wording (none approved yet)
+- [ ] Changes committed by the developer (staged for review on 2026-12-05; not committed or pushed)
+
+### Follow-up changes after the developer's check (2026-12-05)
+
+- **README wording:** the current FAQ entries are now described as demo FAQs awaiting agent
+  approval. Setup, configuration, and start instructions were grouped under a stable
+  `## Run locally` heading (anchor `#run-locally`) for linking from the report PDF.
+- **FAQ wording:** four demo entries implied that the agent would follow up. They were reworded to
+  say only that the request is saved for the agent to review and that no reply or meeting is
+  promised: FAQ-002, FAQ-004, FAQ-005, FAQ-006 (each now version 2). The home page sentence
+  "The agent will then review the request" was reworded the same way. The developer's manual check
+  above used the earlier wording; the automated tests were rerun after the change.
+- **Live-path indicator:** no new code. The existing `generated_by` reply field and the
+  `check_result` column in `response_events` distinguish a validated model answer (`ai`,
+  `ai_passed`) from the stored-FAQ fallback (`approved_text`, `ai_not_configured`,
+  `ai_unavailable:<reason>`, `ai_rejected:<reason>`). Documented in the README.
+- Added `CONTRIBUTING.md`.
+- **License:** the developer chose the MIT License for the project code. `LICENSE` was added
+  (copyright 2026 Jose Barbara) and linked from the README.

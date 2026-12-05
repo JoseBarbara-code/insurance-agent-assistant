@@ -1,11 +1,13 @@
 """Insurance Agent Client Assistant - Flask application factory.
 
-Early course prototype (CEN 4010). Implemented so far: the home page and the
-public contact intake workflow (form, review, consent, SQLite save).
-Authentication, the agent dashboard, AI chat, and email delivery are later steps.
+Early course prototype (CEN 4010). Implemented: home page, approved-FAQ assistant
+(with an optional Claude connector), public FAQ page, contact intake (form, review,
+consent, SQLite save), single-agent login/logout, and a private dashboard with
+follow-up status updates. Email delivery is not implemented.
 """
 
 import os
+from datetime import timedelta
 
 from flask import Flask, jsonify, render_template, request
 from flask_wtf.csrf import CSRFError, CSRFProtect
@@ -34,6 +36,12 @@ def create_app(test_config=None):
         SESSION_COOKIE_SAMESITE="Lax",
         # Set SESSION_COOKIE_SECURE=1 when served over HTTPS.
         SESSION_COOKIE_SECURE=_env_flag("SESSION_COOKIE_SECURE"),
+        # Signed-in agent sessions expire after 30 minutes without a request (NFR-11).
+        PERMANENT_SESSION_LIFETIME=timedelta(minutes=30),
+        # Optional AI connector (C4). Without a key, the assistant shows approved FAQ text.
+        ANTHROPIC_API_KEY=os.environ.get("ANTHROPIC_API_KEY") or None,
+        ANTHROPIC_MODEL=os.environ.get("ANTHROPIC_MODEL") or "claude-opus-5-5",
+        AI_TIMEOUT_SECONDS=15,
     )
     if test_config:
         app.config.update(test_config)
@@ -50,9 +58,19 @@ def create_app(test_config=None):
     csrf.init_app(app)
     db.init_app(app)
 
+    from .assistant import bp as assistant_bp
+    from .auth import bp as auth_bp
+    from .auth import create_agent_command
+    from .dashboard import bp as dashboard_bp
+    from .demo_data import seed_demo_command
     from .intake import bp as intake_bp
 
     app.register_blueprint(intake_bp)
+    app.register_blueprint(assistant_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(dashboard_bp)
+    app.cli.add_command(create_agent_command)
+    app.cli.add_command(seed_demo_command)
 
     @app.route("/")
     def home():

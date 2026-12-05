@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}FAQ - Insurance Agent Client Assistant{% endblock %}
+
+{% block content %}
+<h1>Frequently asked questions</h1>
+<p class="lead">General information only. These answers work without the assistant.</p>
+<p class="notice">Prototype: these entries are demo text written by the developer and have not been approved by the agent.</p>
+
+{% for e in entries %}
+<section class="card" id="{{ e.source_id }}" aria-labelledby="{{ e.source_id }}-title">
+  <h2 id="{{ e.source_id }}-title">{{ e.title }}</h2>
+  <p>{{ e.approved_text }}</p>
+  <p class="source-label">{{ e.source_id }} v{{ e.version }} &middot; {{ e.approval_record }}</p>
+</section>
+{% endfor %}
+
+<p>
+  For quotes, eligibility, or advice about your situation,
+  <a href="{{ url_for('intake.contact_form') }}">ask the agent to contact you</a>.
+</p>
+{% endblock %}

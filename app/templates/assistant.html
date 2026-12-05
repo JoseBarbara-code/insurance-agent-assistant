@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Ask a question - Insurance Agent Client Assistant{% endblock %}
+
+{% block content %}
+<h1>Ask a general question</h1>
+<p class="lead">
+  Answers come only from the FAQ entries listed on the <a href="{{ url_for('assistant.faq_page') }}">FAQ page</a>.
+  Questions about quotes, eligibility, your own coverage, or recommendations go to the agent.
+</p>
+<p class="notice">
+  Prototype: the FAQ entries are demo text that the agent has not approved.
+  {% if ai_mode == 'ai' %}Answers are phrased by an AI model and checked against the FAQ sources before display.
+  {% else %}AI phrasing is off (no API key configured), so matching FAQ text is shown as written.{% endif %}
+  Do not type personal details.
+</p>
+
+{% if error %}
+<div class="error-summary" role="alert"><p>{{ error }}</p></div>
+{% endif %}
+
+<form class="card form" method="post" action="{{ url_for('assistant.assistant_submit') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field">
+    <label for="message">Your question</label>
+    <p class="hint" id="message-hint">Up to 1,000 characters. Your question is not saved.</p>
+    <textarea id="message" name="message" rows="3" required maxlength="1000"
+              aria-describedby="message-hint">{{ question }}</textarea>
+  </div>
+  <div class="actions">
+    <button type="submit" class="button">Ask</button>
+  </div>
+</form>
+
+{% if reply %}
+<section class="card answer" aria-labelledby="answer-heading" aria-live="polite">
+  <h2 id="answer-heading">Answer</h2>
+  <p class="question-echo"><span class="visually-hidden">You asked: </span>&ldquo;{{ question }}&rdquo;</p>
+  <p class="preserve-lines">{{ reply.answer }}</p>
+  {% if reply.source_refs %}
+  <p class="source-label">
+    Source:
+    {% for ref in reply.source_refs %}{{ ref.source_id }} v{{ ref.version }} &ndash; &ldquo;{{ ref.title }}&rdquo;{% if not loop.last %}; {% endif %}{% endfor %}
+    {% if reply.generated_by == 'ai' %}(AI-phrased from this source){% else %}(FAQ text as written){% endif %}
+  </p>
+  {% endif %}
+  {% if reply.offer_contact %}
+  <p class="handoff">
+    <a class="button" href="{{ url_for('intake.contact_form') }}">Ask the agent to contact me</a>
+  </p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="examples-heading">
+  <h2 id="examples-heading">Example questions</h2>
+  <ul>
+    <li>What happens at an initial consultation?</li>
+    <li>How soon will the agent respond?</li>
+    <li>What happens to the details I send?</li>
+  </ul>
+</section>
+{% endblock %}
