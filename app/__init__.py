@@ -42,6 +42,9 @@ def create_app(test_config=None):
         ANTHROPIC_API_KEY=os.environ.get("ANTHROPIC_API_KEY") or None,
         ANTHROPIC_MODEL=os.environ.get("ANTHROPIC_MODEL") or "claude-opus-5-5",
         AI_TIMEOUT_SECONDS=15,
+        # Optional local model through Ollama's /api/chat. When set, it is used instead of Claude.
+        OLLAMA_MODEL=os.environ.get("OLLAMA_MODEL") or None,
+        OLLAMA_URL=os.environ.get("OLLAMA_URL") or "http://127.0.0.1:11434",
     )
     if test_config:
         app.config.update(test_config)

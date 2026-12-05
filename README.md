@@ -24,7 +24,7 @@ adapts the course's *Conversational Intelligence Agentic AI Pipeline*.
 |---|---|
 | Home page | Working. Links to the assistant, FAQ, and contact form |
 | FAQ page (`/faq`) | Working. Lists the demo FAQ entries, which await agent approval; works without AI |
-| FAQ assistant (`/assistant`, `POST /api/chat`) | Working. AI phrasing works only when `ANTHROPIC_API_KEY` is set; without a key, the matching demo FAQ text is shown as written. **The AI path has been tested only with a fake connector. No live call to the Claude API has been made or verified.** |
+| FAQ assistant (`/assistant`, `POST /api/chat`) | Working. AI phrasing runs through a local Ollama model when `OLLAMA_MODEL` is set, or through the Claude API when `ANTHROPIC_API_KEY` is set; otherwise the matching demo FAQ text is shown as written. **One live local-model answer (`qwen3:4b-instruct`) was verified through the app. No live call to the Claude API has been made or verified.** |
 | Handoff to the contact form | Working. Quote, eligibility, advice, and personal questions get a fixed reply and a contact link |
 | Contact intake (form, review, consent, save) | Working. Saves to SQLite with a `Pending` notification job |
 | Agent login/logout | Working. One agent account, created with a CLI command |
@@ -34,8 +34,29 @@ adapts the course's *Conversational Intelligence Agentic AI Pipeline*.
 | About, Services, Contact-information pages | Not built |
 | Rate limiting, retention cleanup | Not built |
 
-Automated tests: **155 pass** (see [Test](#test)). To set up and start the prototype, see
-[Run locally](#run-locally).
+Automated tests: **164 pass** (see [Test](#test)). They never call a real model: the AI
+path is tested with fake connectors. Live model behavior is recorded separately below.
+To set up and start the prototype, see [Run locally](#run-locally).
+
+### Live local-model check (2026-12-05)
+
+This is separate from the automated tests. After the Ollama connector fix, one live check ran
+through the Flask app (on a throwaway local server and database), using the setup in
+[Optional: local AI model with Ollama](#optional-local-ai-model-with-ollama):
+
+| Item | Result |
+|---|---|
+| Question | `What happens at an initial consultation?` |
+| Model | `qwen3:4b-instruct` (Ollama 0.40.21), recorded as `qwen3:4b-instruct\|faq-prompt-v1` |
+| Source | `FAQ-001` v1 |
+| `generated_by` | `ai` (page label: "AI-phrased from this source") |
+| `check_result` | `ai_passed` |
+| Advice question (`Which policy is best for my family?`) | `handoff` / `fixed`; the model was not called |
+
+The check was run by the AI assistant during development, not by the developer. Before the fix,
+the developer's own run of the same question gave `ai_unavailable:bad_json` with the FAQ text
+fallback. One passing answer shows the path works; it does not show that every local-model
+answer is accurate.
 
 ### Manual verification (developer, 2026-12-05)
 
@@ -51,8 +72,8 @@ The developer personally ran the prototype locally and verified:
 That a submission **without** consent saves nothing is verified by the automated tests
 (`tests/test_intake.py`, `tests/test_end_to_end.py`), not by the manual check.
 
-**Not demonstrated:** a live call to the Claude API (AI phrasing remains unverified), and
-email delivery (not built). After this check, the wording of four demo FAQ entries (FAQ-002, FAQ-004,
+**Not demonstrated:** a live call to the Claude API (it remains unverified), and email
+delivery (not built). The local-model check is described in the previous section. After this check, the wording of four demo FAQ entries (FAQ-002, FAQ-004,
 FAQ-005, FAQ-006, now version 2) was changed to remove promises of a follow-up; the
 automated tests were rerun after that change.
 
@@ -65,7 +86,7 @@ One Flask application with separate modules (report Section 6, components C1 to 
 | C1 Gateway | Flask routes, `app/__init__.py` | Public pages, size limit (16 KB), CSRF on every POST |
 | C2 Coordinator | `app/assistant.py` | Screens each question for sensitive details and handoff topics, retrieves FAQ entries, validates AI candidates, falls back to the stored demo FAQ text |
 | C3 Retrieval | `app/assistant.py` + `app/faq_entries.json` | Keyword match over **active** FAQ entries only |
-| C4 AI connector | `app/ai_connector.py` | Claude API through the official `anthropic` SDK: structured JSON output, 15-second timeout, no tools |
+| C4 AI connector | `app/ai_connector.py` | Either a local Ollama model (native `/api/chat`, JSON schema in `format`) or the Claude API (official `anthropic` SDK, structured JSON output). Both: 15-second timeout, no tools |
 | C5 Authentication | `app/auth.py` | Hashed password, session nonce that logout revokes, 30-minute idle expiry |
 | C6 Lead service | `app/lead_service.py` | Lead and job saved in one transaction; status changes with stale-version checks, follow-up events, and audit rows |
 | C7 Notification sender | — | Not built |
@@ -91,6 +112,8 @@ metadata (route, source IDs and versions, model and prompt version, check result
 
 - Python 3.13, Flask 3.1.3, Flask-WTF 1.3.0 (CSRF), python-dotenv 1.2.4
 - anthropic 2.17.0 (official Claude SDK, used only when an API key is configured)
+- Optional: [Ollama](https://ollama.com) with a local model such as `qwen3:4b-instruct`
+  (called over HTTP with the standard library; no extra Python package)
 - SQLite (Python standard library `sqlite3`)
 - HTML, CSS, Jinja2 templates (no JavaScript required)
 - pytest 9.2.0
@@ -107,7 +130,7 @@ insurance-agent-assistant/
 │   ├── lead_service.py      # C6: save lead + job; dashboard reads; status changes
 │   ├── intake.py            # contact form, review, edit, cancel, POST /api/leads
 │   ├── assistant.py         # C2/C3: FAQ assistant, /faq, /assistant, POST /api/chat
-│   ├── ai_connector.py      # C4: Claude connector (structured output, timeout)
+│   ├── ai_connector.py      # C4: Ollama and Claude connectors (JSON schema output, timeout)
 │   ├── faq_entries.json     # DEMO FAQ entries (not agent-approved)
 │   ├── auth.py              # C5: login, logout, login_required, `flask create-agent`
 │   ├── dashboard.py         # private dashboard and follow-up status updates
@@ -180,10 +203,39 @@ Copy-Item .env.example .env
 | `SESSION_COOKIE_SECURE` | No | Set to `1` only when the site is served over HTTPS |
 | `ANTHROPIC_API_KEY` | No | Turns on AI phrasing in the assistant. Without it, the stored demo FAQ text is shown as written |
 | `ANTHROPIC_MODEL` | No | Claude model ID. Default: `claude-opus-5-5` |
+| `OLLAMA_MODEL` | No | Local Ollama model, for example `qwen3:4b-instruct`. When set, it is used instead of Claude |
+| `OLLAMA_URL` | No | Ollama server. Default: `http://127.0.0.1:11434` |
 
 The database file and its tables are created automatically on startup if they are missing.
 Initialization uses `CREATE TABLE IF NOT EXISTS`, so it never deletes existing tables or rows;
 an existing database from the earlier intake-only version simply gains the new tables.
+
+### Optional: local AI model with Ollama
+
+The assistant can phrase answers with a local model instead of the Claude API, so no API key
+is needed. With [Ollama](https://ollama.com) installed and running:
+
+```powershell
+# 1. Download the model (only needed once)
+ollama pull qwen3:4b-instruct
+```
+
+2. Add this line to your `.env`:
+
+   ```
+   OLLAMA_MODEL=qwen3:4b-instruct
+   ```
+
+3. Start (or restart) the server as shown below. The `/assistant` page now says
+   "Answers are phrased by an AI model".
+4. Ask `What happens at an initial consultation?`. A model answer shows
+   "AI-phrased from this source" with `FAQ-001 v1`. If the page shows "FAQ text as written",
+   the model was not used or its answer was rejected; the server console prints the reason
+   code, and the newest `response_events` row records it (see [FAQ assistant](#faq-assistant)).
+
+The app calls Ollama's native `/api/chat` endpoint with `stream: false` and a JSON schema in
+`format`, so the reply must contain exactly `intent`, `answer`, and `source_ids`. The same
+source checks, advice handoff, and FAQ fallback apply as for Claude. The timeout is 15 seconds.
 
 ### Start the server
 
@@ -215,13 +267,14 @@ python-dotenv is installed. This is Flask's development server, for local use on
 ```
 
 Each test uses its own temporary SQLite database, so tests never touch `instance/leads.sqlite3`.
-CSRF protection stays enabled. The Claude API is never called. Tests force
-`ANTHROPIC_API_KEY` off and use a fake connector for the AI path.
+CSRF protection stays enabled. No real model is called: tests force `ANTHROPIC_API_KEY` and
+`OLLAMA_MODEL` off and use fake connectors (a fake SDK client for Claude, a faked HTTP call
+for Ollama), so the suite passes without Ollama running or an API key.
 
 | File | Covers |
 |---|---|
 | `tests/test_intake.py` | Contact form, review, consent, validation, CSRF, retries, rollback, privacy (69 tests, unchanged) |
-| `tests/test_assistant.py` | Answer routes, handoff and sensitive-detail screens (no AI call), inactive source never used, AI candidate checks, AI failure fallback, connector output handling |
+| `tests/test_assistant.py` | Answer routes, handoff and sensitive-detail screens (no AI call), inactive source never used, AI candidate checks, AI failure fallback, Claude and Ollama connector request/response handling |
 | `tests/test_agent_dashboard.py` | Signed-out access denied, login/logout, replayed cookie after logout, password hashing, status transitions, stale edits (409), CLI commands |
 | `tests/test_end_to_end.py` | The demonstration path above, including the missing-consent attempt |
 
@@ -316,7 +369,7 @@ report's `503` is not used because a source-labelled answer is still available.
 To tell a live model answer from the fallback, check `generated_by` (`ai` vs `approved_text`;
 the page shows "AI-phrased from this source" vs "FAQ text as written"), then the newest
 `response_events` row: `check_result` is `ai_passed` for a validated model answer,
-`ai_not_configured` when no key was loaded, `ai_unavailable:<reason>` or
+`ai_not_configured` when neither `OLLAMA_MODEL` nor an API key was loaded, `ai_unavailable:<reason>` or
 `ai_rejected:<reason>` for a fallback. The server console also prints a warning with only the
 reason code when a fallback happens.
 
@@ -355,8 +408,9 @@ Never commit `.env` files, credentials, API keys, or database files.
 
 ## Known limitations
 
-- **AI phrasing has not been verified against the live Claude API.** It is covered only by tests
-  with a fake connector. Run a live check with a key before claiming it works in a demonstration.
+- **AI phrasing has not been verified against the live Claude API.** The Claude connector is
+  covered only by tests with a fake SDK client. The local Ollama path has one verified live
+  answer (`qwen3:4b-instruct`); answer quality over many questions has not been evaluated.
 - The FAQ entries are developer-written demo FAQs awaiting agent approval.
 - No email is sent. Notification jobs stay `Pending`, and the dashboard says so.
 - The agent cannot yet mark a lead Reviewed or edit contact details (FR-09 is partial).

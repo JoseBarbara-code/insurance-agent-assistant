@@ -21,7 +21,13 @@ from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, render_template, request
 
-from .ai_connector import INTENTS, PROMPT_VERSION, AIUnavailable, ClaudeConnector
+from .ai_connector import (
+    INTENTS,
+    PROMPT_VERSION,
+    AIUnavailable,
+    ClaudeConnector,
+    OllamaConnector,
+)
 from .db import get_db
 from .lead_service import utc_now
 
@@ -186,6 +192,13 @@ def get_connector():
     if "AI_CONNECTOR" in app.config:  # injected by tests
         return app.config["AI_CONNECTOR"]
     connector = app.extensions.get("ai_connector")
+    if connector is None and app.config.get("OLLAMA_MODEL"):
+        connector = OllamaConnector(
+            base_url=app.config["OLLAMA_URL"],
+            model=app.config["OLLAMA_MODEL"],
+            timeout_seconds=app.config["AI_TIMEOUT_SECONDS"],
+        )
+        app.extensions["ai_connector"] = connector
     if connector is None and app.config.get("ANTHROPIC_API_KEY"):
         connector = ClaudeConnector(
             api_key=app.config["ANTHROPIC_API_KEY"],

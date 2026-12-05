@@ -358,3 +358,81 @@ history; logout 303; `/dashboard` afterward 302; a copy of the pre-logout cookie
 - Added `CONTRIBUTING.md`.
 - **License:** the developer chose the MIT License for the project code. `LICENSE` was added
   (copyright 2026 Jose Barbara) and linked from the README.
+
+---
+
+## Entry 5: Local Ollama model for the FAQ assistant (2026-12-05)
+
+**Tool:** Claude Code (Anthropic), running in VS Code on Windows 11.
+
+**Developer report:** with `qwen3:4b-instruct` installed in Ollama, asking
+"What happens at an initial consultation?" on `/assistant` gave
+`AI unavailable (bad_json); approved text shown.`
+
+**Developer request:** Reproduce it, find the cause in `app/ai_connector.py`, make the smallest
+fix (using Ollama's `/api/chat` with `stream: false` and a format schema if needed), keep the
+source checks, advice handoff, and FAQ fallback, run the tests, and verify one real local model
+response through the Flask app.
+
+### Cause
+
+The Claude connector asks for JSON through the Messages API setting `output_config.format`.
+Reached through Ollama's Anthropic-compatible endpoint, that setting is ignored. Reproduced
+with the demo question: `stop_reason` was `end_turn`, and the reply was plain prose (a correct
+paraphrase of FAQ-001) followed by `source_ids: ["FAQ-001"]`, so `json.loads` failed and the
+connector reported `bad_json`. The model's content was usable; only the output format was wrong.
+
+### Change
+
+- `app/ai_connector.py`: new `OllamaConnector`. It calls Ollama's native `/api/chat` with
+  `stream: false`, `options.temperature: 0`, the existing system prompt, and the existing
+  `OUTPUT_SCHEMA` (`intent`, `answer`, `source_ids`) as `format`. It uses the standard library
+  (`urllib`), so no dependency was added. HTTP errors, timeouts, connection failures, a
+  `done_reason` other than `stop`, and invalid JSON all raise `AIUnavailable`, so the existing
+  fallback applies. JSON parsing was moved into a shared `_parse_candidate` used by both connectors.
+- `app/__init__.py`: new optional settings `OLLAMA_MODEL` and `OLLAMA_URL`
+  (default `http://127.0.0.1:11434`).
+- `app/assistant.py`: `get_connector()` uses Ollama when `OLLAMA_MODEL` is set, otherwise Claude
+  when an API key is set, otherwise no AI. The C2 checks (sensitive-detail and handoff screens,
+  source-ID check, prohibited content, fallback) are unchanged.
+- `tests/conftest.py` forces `OLLAMA_MODEL` off; `tests/test_assistant.py` adds 9 tests with a
+  faked HTTP call (request body and endpoint, seven failure cases, and connector selection).
+- README and `.env.example`: Ollama setup (`ollama pull qwen3:4b-instruct`,
+  `OLLAMA_MODEL=qwen3:4b-instruct`), the demo question, and the live-check result.
+
+### Checks actually performed (2026-12-05)
+
+**Automated tests:** `.\.venv\Scripts\python.exe -m pytest` → **164 passed** (155 earlier tests
+plus 9 new). These tests never call a real model or require Ollama to be running.
+
+**Live local-model check (separate from the automated tests).** Ollama 0.40.21 with
+`qwen3:4b-instruct`, called with the app's 15-second timeout:
+
+- Two direct connector calls with the demo question each returned schema-valid JSON in about
+  3.5 seconds (`intent: answer`, `source_ids: ["FAQ-001"]`) and passed the C2 candidate check.
+- Through the Flask app (throwaway server on port 5003, throwaway secret key and database, both
+  deleted afterward; the developer's `.env` and `instance/` database were not opened or used for
+  this), asking `What happens at an initial consultation?` gave:
+
+  | Item | Result |
+  |---|---|
+  | Model | `qwen3:4b-instruct\|faq-prompt-v1` |
+  | Source | `FAQ-001` v1 |
+  | `generated_by` | `ai`; the page label read "AI-phrased from this source" |
+  | `check_result` | `ai_passed` (both the API request and the page form) |
+
+- `Which policy is best for my family?` returned `handoff` / `fixed` with `check_result: screen`;
+  the model was not called.
+- The server log contained no question or answer text and no fallback warnings.
+
+**Who ran it:** the live check was run by the AI assistant, not by the developer. The developer's
+own run of the demo question before the fix produced the `bad_json` fallback.
+
+**Not checked:** answer quality across many questions with the local model; a live Claude API
+call (still unverified); the developer's own `.env` setting (`OLLAMA_MODEL` must be added by the
+developer).
+
+### Developer review
+
+- [ ] Developer added `OLLAMA_MODEL=qwen3:4b-instruct` to `.env` and saw `ai` / `ai_passed`
+- [x] Developer asked for these changes to be committed and pushed to `origin/main`

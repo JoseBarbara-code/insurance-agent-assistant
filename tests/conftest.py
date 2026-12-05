@@ -38,6 +38,7 @@ def app(db_path):
             "DATABASE": str(db_path),
             # Never call a real AI service from tests, even if a key is in the environment.
             "ANTHROPIC_API_KEY": None,
+            "OLLAMA_MODEL": None,
         }
     )
 

@@ -327,3 +327,83 @@ def test_connector_maps_sdk_timeout_to_ai_unavailable():
     connector._client = SimpleNamespace(messages=_Timeout())
     with pytest.raises(AIUnavailable, match="timeout"):
         connector("Q?", [EXCERPT])
+
+
+# ------------------------------------------- Ollama connector (HTTP faked)
+
+import io
+import urllib.error
+
+from app.ai_connector import OllamaConnector
+
+
+class _FakeHTTPResponse(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def _ollama_with(monkeypatch, payload=None, error=None):
+    sent = {}
+
+    def fake_urlopen(request, timeout):
+        sent["url"], sent["timeout"] = request.full_url, timeout
+        sent["body"] = json.loads(request.data)
+        if error:
+            raise error
+        return _FakeHTTPResponse(json.dumps(payload).encode("utf-8"))
+
+    monkeypatch.setattr(ai_connector.urllib.request, "urlopen", fake_urlopen)
+    connector = OllamaConnector(base_url="http://127.0.0.1:11434/", model="qwen3:4b-instruct",
+                                timeout_seconds=15)
+    return connector, sent
+
+
+def test_ollama_connector_uses_native_chat_with_schema(monkeypatch):
+    good = {"intent": "answer", "answer": "A.", "source_ids": ["FAQ-001"]}
+    connector, sent = _ollama_with(monkeypatch, {
+        "message": {"role": "assistant", "content": json.dumps(good)},
+        "done": True, "done_reason": "stop"})
+    assert connector("What happens?", [EXCERPT]) == good
+    assert sent["url"] == "http://127.0.0.1:11434/api/chat"
+    assert sent["timeout"] == 15.0
+    body = sent["body"]
+    assert body["stream"] is False
+    assert body["format"] == ai_connector.OUTPUT_SCHEMA
+    assert body["model"] == "qwen3:4b-instruct"
+    assert "tools" not in body
+    assert [m["role"] for m in body["messages"]] == ["system", "user"]
+
+
+@pytest.mark.parametrize(
+    "payload,error,reason",
+    [
+        ({"message": {"content": "Prose, not JSON."}, "done_reason": "stop"}, None, "bad_json"),
+        ({"message": {"content": "{\"intent\": \"ans"}, "done_reason": "length"}, None,
+         "stop_length"),
+        ({"done_reason": "stop"}, None, "no_text"),
+        (None, urllib.error.URLError(ConnectionRefusedError()), "connection_error"),
+        (None, urllib.error.URLError(TimeoutError()), "timeout"),
+        (None, TimeoutError(), "timeout"),
+        (None, urllib.error.HTTPError("u", 404, "model not found", {}, None), "http_404"),
+    ],
+)
+def test_ollama_connector_failures_become_ai_unavailable(monkeypatch, payload, error, reason):
+    connector, _ = _ollama_with(monkeypatch, payload, error)
+    with pytest.raises(AIUnavailable, match=reason):
+        connector("Q?", [EXCERPT])
+
+
+def test_ollama_model_setting_selects_ollama_connector(app, client, monkeypatch, fetch_rows):
+    app.config.pop("AI_CONNECTOR", None)
+    app.config["OLLAMA_MODEL"] = "qwen3:4b-instruct"
+    good = {"intent": "answer", "answer": "It is a general conversation.",
+            "source_ids": ["FAQ-001"]}
+    _ollama_with(monkeypatch, {"message": {"content": json.dumps(good)}, "done_reason": "stop"})
+    body = chat(client, CONSULTATION_Q).get_json()
+    assert body["generated_by"] == "ai"
+    assert body["source_refs"][0]["source_id"] == "FAQ-001"
+    event = fetch_rows("SELECT model, check_result FROM response_events")[0]
+    assert event == {"model": "qwen3:4b-instruct|faq-prompt-v1", "check_result": "ai_passed"}

@@ -6,9 +6,14 @@ receives lead data, and the model has no tools, so it cannot write leads or send
 email (NFR-02, NFR-05). Every output is a *candidate*; C2 validates it before
 anything is shown. Any provider problem raises AIUnavailable, and C2 falls back
 to the approved text.
+
+Two interchangeable connectors share this contract: ClaudeConnector (Claude API)
+and OllamaConnector (a local Ollama model through its native /api/chat endpoint).
 """
 
 import json
+import urllib.error
+import urllib.request
 
 import anthropic
 
@@ -94,12 +99,64 @@ class ClaudeConnector:
             # Includes "refusal" and "max_tokens"; C2 shows the approved text instead.
             raise AIUnavailable(f"stop_{response.stop_reason}")
         text = next((b.text for b in response.content if b.type == "text"), None)
-        if text is None:
-            raise AIUnavailable("no_text")
+        return _parse_candidate(text)
+
+
+def _parse_candidate(text):
+    if text is None:
+        raise AIUnavailable("no_text")
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        raise AIUnavailable("bad_json") from None
+    if not isinstance(data, dict):
+        raise AIUnavailable("bad_json")
+    return data
+
+
+class OllamaConnector:
+    """Local model via Ollama's native /api/chat.
+
+    Ollama's Anthropic-compatible endpoint ignores output_config.format, so the model
+    answered in prose and every reply failed as bad_json. The native endpoint takes a
+    JSON schema in "format" and constrains the reply to it.
+    """
+
+    def __init__(self, *, base_url, model, timeout_seconds):
+        self.model = model
+        self._url = base_url.rstrip("/") + "/api/chat"
+        self._timeout = float(timeout_seconds)
+
+    def __call__(self, question, excerpts):
+        body = json.dumps({
+            "model": self.model,
+            "stream": False,
+            "format": OUTPUT_SCHEMA,
+            "options": {"temperature": 0},
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": _user_content(question, excerpts)},
+            ],
+        }).encode("utf-8")
+        request = urllib.request.Request(
+            self._url, data=body, headers={"Content-Type": "application/json"}, method="POST"
+        )
         try:
-            data = json.loads(text)
-        except json.JSONDecodeError:
-            raise AIUnavailable("bad_json") from None
-        if not isinstance(data, dict):
-            raise AIUnavailable("bad_json")
-        return data
+            with urllib.request.urlopen(request, timeout=self._timeout) as resp:
+                payload = json.load(resp)
+        except urllib.error.HTTPError as exc:
+            raise AIUnavailable(f"http_{exc.code}") from None
+        except TimeoutError:
+            raise AIUnavailable("timeout") from None
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise AIUnavailable("timeout") from None
+            raise AIUnavailable("connection_error") from None
+        except (OSError, ValueError):
+            raise AIUnavailable("connection_error") from None
+
+        if not isinstance(payload, dict) or payload.get("done_reason", "stop") != "stop":
+            reason = payload.get("done_reason") if isinstance(payload, dict) else None
+            raise AIUnavailable(f"stop_{reason}")
+        message = payload.get("message")
+        return _parse_candidate(message.get("content") if isinstance(message, dict) else None)
