@@ -4,6 +4,13 @@ This file records material AI assistance on the project, how outputs were review
 corrected, and which checks were actually performed. AI output is treated as a
 candidate. The developer remains responsible for the code, design decisions, and evidence.
 
+
+## My role and review
+
+I used Claude Code to help write the code and tests, and Copilot to review the changes. I reviewed parts of the code and ran the project myself. In my browser, I submitted a fictional contact request, found it in the agent dashboard, changed its status to Contacted, and checked that opening the dashboard after logout took me back to the login page.
+
+I also checked whether the FAQ assistant was actually using the local model. My first attempt showed “FAQ text as written.” After the Ollama fix, I asked the same question and saw “AI-phrased from this source.” The entries below distinguish what I checked myself from what the tools tested.
+
 ---
 
 ## Entry 1: Initial project setup and home page (2026-11-22)
@@ -272,7 +279,7 @@ checks (C2), rather than as a static FAQ only.
   and `pytest` gave **69 passed**.
 - Installed `anthropic==2.17.0` into `.venv` only and pinned it in `requirements.txt`.
 - Added `app/auth.py`, `app/dashboard.py`, `app/assistant.py`, `app/ai_connector.py`,
-  `app/demo_data.py`, `app/faq_entries.json`, six templates, four tables in `schema.sql`
+  `app/demo_data.py`, `app/faq_entries.json`, seven new templates, four tables in `schema.sql`
   (all `IF NOT EXISTS`), dashboard functions in `lead_service.py`, and three test files.
 - Rewrote `README.md` to describe what runs.
 
@@ -339,7 +346,7 @@ history; logout 303; `/dashboard` afterward 302; a copy of the pre-logout cookie
       Claude API has been shown to produce an `ai` answer.
 - [ ] Email delivery: **not demonstrated** (no sender is built; jobs stay `Pending`)
 - [ ] Agent reviewed the demo FAQ wording (none approved yet)
-- [ ] Changes committed by the developer (staged for review on 2026-12-05; not committed or pushed)
+- [ ] Changes committed by the developer (staged for review on 2026-12-05; - [x] I committed and pushed the FAQ assistant and dashboard to main (9990504))
 
 ### Follow-up changes after the developer's check (2026-12-05)
 
@@ -434,5 +441,5 @@ developer).
 
 ### Developer review
 
-- [ ] Developer added `OLLAMA_MODEL=qwen3:4b-instruct` to `.env` and saw `ai` / `ai_passed`
-- [x] Developer asked for these changes to be committed and pushed to `origin/main`
+- [ ] Developer added `OLLAMA_MODEL=qwen3:4b-instruct` to `.env` [x] I asked the consultation question in my browser and saw “AI-phrased from this source” for FAQ-001 v1.
+- [ ] The Ollama connector and its documentation were committed and pushed to main (f042107).
