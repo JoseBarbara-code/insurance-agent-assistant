@@ -248,8 +248,7 @@ intake) and **T06** (forced failure and retry) pass. The notification part of T0
 - [ ] Layout measured at 375 px and 1440 px, and keyboard-only use checked (not done)
 - [ ] Accessibility audit (not done)
 - [ ] Consent wording approved by the agent (not done)
-- [x] Changes committed at the developer's request in "Add contact intake with consent and
-      SQLite storage", with no Co-Authored-By trailer
+- [x] I committed and pushed the FAQ assistant and dashboard to `main` (`9990504`).
 
 The 69 passing tests recorded above are reused for this commit. No application or test code
 changed after that run. Between the test run and the commit, only this file and `README.md` were edited.
@@ -441,5 +440,5 @@ developer).
 
 ### Developer review
 
-- [ ] Developer added `OLLAMA_MODEL=qwen3:4b-instruct` to `.env` [x] I asked the consultation question in my browser and saw “AI-phrased from this source” for FAQ-001 v1.
-- [ ] The Ollama connector and its documentation were committed and pushed to main (f042107).
+- [x] I asked the consultation question in my browser and saw “AI-phrased from this source” for FAQ-001 v1.
+- [x] The Ollama connector and its documentation were committed and pushed to `main` (`f042107`).
